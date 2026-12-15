@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { signUp } from "@/app/(auth)/signup/actions";
+import { signUp, verifySignupCode } from "@/app/(auth)/signup/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 export default function Signup() {
   const [state, formAction, isPending] = useActionState(signUp, { message: "" });
+
+  if (state.verificationEmail) {
+    return <VerifyEmailForm email={state.verificationEmail} />;
+  }
 
   return (
     <div className="px-2 flex flex-col gap-3">
@@ -70,6 +74,40 @@ export default function Signup() {
       <p className="text-[14px]">
         Already have an account? <Link className="text-primary underline" href="/login">Log in</Link>
       </p>
+    </div>
+  );
+}
+
+function VerifyEmailForm({ email }: { email: string }) {
+  const [message, formAction, isPending] = useActionState(
+    verifySignupCode.bind(null, email),
+    "",
+  );
+
+  return (
+    <div className="px-2 flex flex-col gap-3">
+      <h1 className="text-Text font-bold text-[30px]">Verify your email</h1>
+      <p className="text-muted text-[14px]">
+        Enter the code we sent to {email}.
+      </p>
+
+      <form action={formAction} className="flex flex-col gap-4">
+        <Field>
+          <FieldLabel htmlFor="code">Verification code</FieldLabel>
+          <Input
+            id="code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]+"
+            required
+          />
+        </Field>
+        <Button type="submit" className="w-full" disabled={isPending}>
+          {isPending ? "Verifying…" : "Verify email"}
+        </Button>
+        <div role="status">{message}</div>
+      </form>
     </div>
   );
 }

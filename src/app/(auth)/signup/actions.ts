@@ -1,11 +1,17 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+type SignupState = {
+  message: string;
+  verificationEmail?: string;
+};
+
 export async function signUp(
-  _previous: { message: string },
+  _previous: SignupState,
   formData: FormData,
-) {
+): Promise<SignupState> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -34,9 +40,26 @@ export async function signUp(
     };
   }
 
-  return {
-    message: data.session
-      ? "Your account is ready. You’re signed in."
-      : "Check your email for a confirmation link.",
-  };
+  if (data.session) {
+    redirect("/");
+  }
+
+  return { message: "", verificationEmail: email };
+}
+
+export async function verifySignupCode(email: string, _previous: string, formData: FormData) {
+  const token = String(formData.get("code") ?? "").trim();
+
+  if (!email || !/^\d+$/.test(token)) {
+    return "Enter the verification code from your email.";
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+
+  if (error) {
+    return "Couldn’t verify that code. Check your latest email and try again.";
+  }
+
+  redirect("/");
 }
